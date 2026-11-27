@@ -280,12 +280,45 @@ async function executeOptimization(lastAddedId = null) {
   }
 }
 
+const NODE_POSITIONS = {
+  "Central Depot":   { x: 400, y: 190 },
+  "Sector 14":       { x: 230, y: 130 },
+  "Cyber Hub":       { x: 530, y: 110 },
+  "Udyog Vihar":     { x: 410, y: 110 },
+  "Ambience Mall":   { x: 580, y: 170 },
+  "DLF Phase 1":     { x: 620, y: 240 },
+  "MG Road":         { x: 310, y: 250 },
+  "South City":      { x: 200, y: 300 },
+  "Golf Course Road":{ x: 680, y: 310 },
+  "Sohna Road":      { x: 350, y: 310 }
+};
+
 function renderResults(result) {
   document.getElementById("kpi-capacity").textContent = `${result.total_packed_weight} / ${result.capacity_kg} kg`;
   document.getElementById("kpi-pct").textContent = `${result.capacity_utilization_pct}% Packed`;
   document.getElementById("kpi-priority").textContent = result.total_priority_score;
   document.getElementById("kpi-distance").textContent = `${result.total_distance_km} km`;
-  document.getElementById("kpi-parcels").textContent = `${result.packed_parcels.length} / ${result.total_incoming_parcels}`;
+
+  const packedCount = result.packed_parcels.length;
+  const totalCount  = result.total_incoming_parcels;
+  document.getElementById("kpi-parcels").textContent = `${packedCount} / ${totalCount}`;
+
+  const now = new Date();
+  const currentHour = now.getHours();
+  const missedCount = result.packed_parcels.filter(p => p.deadline_hr <= currentHour && p.deadline_hr > 0).length;
+  const deadlineLabel = document.getElementById("kpi-deadline-label");
+  if (missedCount === 0) {
+    deadlineLabel.textContent = "Zero Deadline Misses";
+    deadlineLabel.style.color = "var(--accent-success)";
+  } else {
+    deadlineLabel.textContent = `${missedCount} Deadline Miss${missedCount > 1 ? "es" : ""}`;
+    deadlineLabel.style.color = "var(--accent-error)";
+  }
+
+  const parcelsBox = document.getElementById("kpi-parcels-box");
+  parcelsBox.classList.remove("highlight-pulse");
+  void parcelsBox.offsetWidth;
+  parcelsBox.classList.add("highlight-pulse");
 
   const packedSet = new Set(result.packed_parcels.map(p => p.id));
   const tbody = document.getElementById("parcels-tbody");
@@ -327,6 +360,296 @@ function renderResults(result) {
     `;
     tourContainer.appendChild(stepDiv);
   });
+
+  renderRouteGraph(result);
+  renderTraceSteps(result);
+}
+
+function renderRouteGraph(result) {
+  const canvas = document.getElementById("route-graph");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const edgeColor      = isDark ? "#334155" : "#cbd5e1";
+  const edgeLabelColor = isDark ? "#64748b" : "#94a3b8";
+  const textColor      = isDark ? "#f8fafc" : "#0f172a";
+  const depotColor     = "#22c55e";
+  const stopColor      = "#3b82f6";
+  const idleColor      = isDark ? "#334155" : "#e2e8f0";
+  const idleText       = isDark ? "#64748b" : "#94a3b8";
+  const routeColor     = "#f97316";
+
+  const graph = result.distance_matrix || {};
+  const tour  = result.tour || [];
+  const depot = result.depot || "Central Depot";
+  const deliveryStops = new Set((result.packed_parcels || []).map(p => p.destination));
+
+  const nodes = Object.keys(NODE_POSITIONS);
+
+  ctx.font = "11px Inter, sans-serif";
+  ctx.lineWidth = 1;
+
+  const drawnEdges = new Set();
+  for (const src of nodes) {
+    const neighbors = (activeGraph[src] || []);
+    for (const [dst, km] of neighbors) {
+      const key = [src, dst].sort().join("||");
+      if (drawnEdges.has(key)) continue;
+      drawnEdges.add(key);
+      const sp = NODE_POSITIONS[src];
+      const dp = NODE_POSITIONS[dst];
+      if (!sp || !dp) continue;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(dp.x, dp.y);
+      ctx.strokeStyle = edgeColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const mx = (sp.x + dp.x) / 2;
+      const my = (sp.y + dp.y) / 2;
+      ctx.fillStyle = edgeLabelColor;
+      ctx.font = "9px Inter, sans-serif";
+      ctx.fillText(`${km}km`, mx + 2, my - 2);
+    }
+  }
+
+  for (let i = 0; i < tour.length - 1; i++) {
+    const src = tour[i];
+    const dst = tour[i + 1];
+    const sp = NODE_POSITIONS[src];
+    const dp = NODE_POSITIONS[dst];
+    if (!sp || !dp) continue;
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y);
+    ctx.lineTo(dp.x, dp.y);
+    ctx.strokeStyle = routeColor;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    const angle = Math.atan2(dp.y - sp.y, dp.x - sp.x);
+    const mx = (sp.x + dp.x) / 2;
+    const my = (sp.y + dp.y) / 2;
+    const al = 8;
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.lineTo(mx - al * Math.cos(angle - 0.4), my - al * Math.sin(angle - 0.4));
+    ctx.lineTo(mx - al * Math.cos(angle + 0.4), my - al * Math.sin(angle + 0.4));
+    ctx.closePath();
+    ctx.fillStyle = routeColor;
+    ctx.fill();
+  }
+
+  for (const name of nodes) {
+    const pos = NODE_POSITIONS[name];
+    if (!pos) continue;
+    const isDepot = name === depot;
+    const isStop  = deliveryStops.has(name);
+    const r = isDepot ? 14 : 10;
+    const fillC = isDepot ? depotColor : (isStop ? stopColor : idleColor);
+    const textC = isDepot || isStop ? "#ffffff" : idleText;
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fillC;
+    ctx.fill();
+    ctx.strokeStyle = isDark ? "#1e293b" : "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const short = name.split(" ").map(w => w[0]).join("").substring(0, 3);
+    ctx.fillStyle = textC;
+    ctx.font = `bold ${isDepot ? 10 : 9}px Inter, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(short, pos.x, pos.y);
+
+    ctx.fillStyle = textColor;
+    ctx.font = "10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(name, pos.x, pos.y + r + 3);
+  }
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+}
+
+function clientMergeSortWithTrace(arr) {
+  const steps = [];
+  function sortRec(sub) {
+    if (sub.length <= 1) return sub;
+    const mid = Math.floor(sub.length / 2);
+    const leftIds  = sub.slice(0, mid).map(p => p.id);
+    const rightIds = sub.slice(mid).map(p => p.id);
+    steps.push({ phase: "Divide", detail: `Split [${sub.map(p => p.id).join(", ")}] into Left ${JSON.stringify(leftIds)} and Right ${JSON.stringify(rightIds)}` });
+    const left  = sortRec(sub.slice(0, mid));
+    const right = sortRec(sub.slice(mid));
+    const merged = [];
+    let i = 0, j = 0;
+    while (i < left.length && j < right.length) {
+      const a = left[i], b = right[j];
+      let before = a.deadline_hr !== b.deadline_hr ? a.deadline_hr < b.deadline_hr : a.priority > b.priority;
+      if (before) merged.push(left[i++]); else merged.push(right[j++]);
+    }
+    while (i < left.length)  merged.push(left[i++]);
+    while (j < right.length) merged.push(right[j++]);
+    steps.push({ phase: "Merge", detail: `Merged -> [${merged.map(p => `${p.id}(${p.deadline_hr}h/${p.priority})`).join(", ")}]` });
+    return merged;
+  }
+  const sorted = sortRec(arr);
+  return { sorted, steps };
+}
+
+function clientKnapsackWithTrace(parcels, capacity) {
+  const n = parcels.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(capacity + 1).fill(0));
+  const steps = [{ phase: "DP Init", detail: `Initialized DP table (${n + 1} rows x ${capacity + 1} cols) for ${n} parcels, ${capacity} kg capacity.` }];
+  for (let i = 1; i <= n; i++) {
+    const p = parcels[i - 1];
+    const wt = p.weight, val = p.priority;
+    for (let w = 0; w <= capacity; w++) {
+      dp[i][w] = wt <= w ? Math.max(dp[i-1][w], val + dp[i-1][w-wt]) : dp[i-1][w];
+    }
+    steps.push({ phase: "DP Row", detail: `Evaluated ${p.id} (wt=${wt}kg, val=${val}): best at full cap ${capacity}kg = ${dp[i][capacity]}.` });
+  }
+  const chosen = [];
+  let wRem = capacity;
+  for (let i = n; i > 0; i--) {
+    const p = parcels[i - 1];
+    if (dp[i][wRem] !== dp[i-1][wRem]) {
+      chosen.push(p);
+      steps.push({ phase: "Backtrack", detail: `dp[${i}][${wRem}]=${dp[i][wRem]} != dp[${i-1}][${wRem}]=${dp[i-1][wRem]} -> INCLUDE ${p.id} (${p.weight}kg). Remaining: ${wRem - p.weight}kg.` });
+      wRem -= p.weight;
+    } else {
+      steps.push({ phase: "Backtrack", detail: `dp[${i}][${wRem}]==${dp[i][wRem]} -> SKIP ${p.id} (${p.weight}kg).` });
+    }
+  }
+  chosen.reverse();
+  return { maxValue: dp[n][capacity], chosenParcels: chosen, steps };
+}
+
+function clientDijkstraWithTrace(graph, start) {
+  const dist = {};
+  for (const node in graph) dist[node] = Infinity;
+  dist[start] = 0;
+  const unvisited = new Set(Object.keys(graph));
+  const steps = [{ phase: "Init", detail: `Source = ${start} (dist=0), all other ${Object.keys(graph).length - 1} nodes set to Infinity.` }];
+  while (unvisited.size > 0) {
+    let curr = null, minD = Infinity;
+    for (const node of unvisited) { if (dist[node] < minD) { minD = dist[node]; curr = node; } }
+    if (curr === null || minD === Infinity) break;
+    unvisited.delete(curr);
+    const relaxed = [];
+    for (const [nbr, weight] of (graph[curr] || [])) {
+      if (dist[curr] + weight < dist[nbr]) {
+        const old = dist[nbr] === Infinity ? "inf" : `${dist[nbr]}km`;
+        dist[nbr] = dist[curr] + weight;
+        relaxed.push(`${nbr}: ${old} -> ${dist[nbr]}km`);
+      }
+    }
+    if (relaxed.length) steps.push({ phase: "Relax", detail: `Popped ${curr} (${minD}km) -> Updated ${relaxed.join(", ")}` });
+  }
+  return { dist, steps };
+}
+
+function clientTSPWithTrace(distMatrix, depot, customers) {
+  const unvisited = new Set(customers.filter(c => c !== depot));
+  const route = [depot];
+  let curr = depot, totalKm = 0, stepNum = 1;
+  const steps = [];
+  while (unvisited.size > 0) {
+    const candidates = Array.from(unvisited).map(c => `${c} (${distMatrix[curr][c]}km)`).join(", ");
+    let bestNext = null, bestDist = Infinity;
+    for (const node of unvisited) {
+      const d = distMatrix[curr][node];
+      if (d < bestDist) { bestDist = d; bestNext = node; }
+    }
+    totalKm += bestDist;
+    steps.push({ phase: `Hop ${stepNum}`, detail: `At ${curr}: evaluated [${candidates}] -> Picked nearest: ${bestNext} (+${bestDist}km, cumulative: ${totalKm}km).` });
+    route.push(bestNext);
+    unvisited.delete(bestNext);
+    curr = bestNext;
+    stepNum++;
+  }
+  const retDist = distMatrix[curr][depot];
+  totalKm += retDist;
+  route.push(depot);
+  steps.push({ phase: `Hop ${stepNum}`, detail: `All stops visited. Returning ${curr} -> ${depot} (+${retDist}km). Final circuit: ${totalKm}km.` });
+  return { tour: route, totalDistance: totalKm, steps };
+}
+
+function getTraceBadgeClass(phase) {
+  const p = phase.toLowerCase();
+  if (p === "divide")          return "badge-divide";
+  if (p === "merge")           return "badge-merge";
+  if (p === "dp init")         return "badge-dp-init";
+  if (p === "dp row")          return "badge-dp-row";
+  if (p === "backtrack")       return "badge-backtrack";
+  if (p === "init")            return "badge-init";
+  if (p === "relax")           return "badge-relax";
+  if (p.startsWith("hop"))     return "badge-hop";
+  return "badge-init";
+}
+
+function buildStepItems(steps) {
+  if (!steps || steps.length === 0) return `<div class="trace-empty">No steps recorded.</div>`;
+  return steps.map(s => `
+    <div class="trace-step-item">
+      <span class="trace-step-badge ${getTraceBadgeClass(s.phase)}">${s.phase}</span>
+      <span class="trace-step-detail">${s.detail}</span>
+    </div>
+  `).join("");
+}
+
+function renderTraceSteps(result) {
+  const sortSteps  = result.sort_steps      || [];
+  const knapSteps  = result.knapsack_steps  || [];
+  const dijkAll    = result.dijkstra_steps  || {};
+  const tspSteps   = result.tsp_steps       || [];
+
+  const toClientSort = sortSteps.length === 0;
+  let finalSortSteps = sortSteps;
+  if (toClientSort) {
+    const r = clientMergeSortWithTrace(result.sorted_parcels || []);
+    finalSortSteps = r.steps;
+  }
+  let finalKnapSteps = knapSteps;
+  if (finalKnapSteps.length === 0) {
+    const r = clientKnapsackWithTrace(result.sorted_parcels || [], result.capacity_kg || 45);
+    finalKnapSteps = r.steps;
+  }
+  let finalDijkAll = dijkAll;
+  if (Object.keys(finalDijkAll).length === 0) {
+    for (const stop of [result.depot, ...(result.packed_parcels || []).map(p => p.destination)]) {
+      if (stop && !finalDijkAll[stop]) {
+        const r = clientDijkstraWithTrace(activeGraph, stop);
+        finalDijkAll[stop] = r.steps;
+      }
+    }
+  }
+  let finalTspSteps = tspSteps;
+  if (finalTspSteps.length === 0) {
+    const uniqueStops = [...new Set((result.packed_parcels || []).map(p => p.destination))];
+    const r = clientTSPWithTrace(result.distance_matrix || {}, result.depot, uniqueStops);
+    finalTspSteps = r.steps;
+  }
+
+  document.getElementById("sort-steps-list").innerHTML = buildStepItems(finalSortSteps);
+  document.getElementById("knap-steps-list").innerHTML = buildStepItems(finalKnapSteps);
+  document.getElementById("tsp-steps-list").innerHTML  = buildStepItems(finalTspSteps);
+
+  const dijkSelect = document.getElementById("dijk-source-select");
+  const sources = Object.keys(finalDijkAll);
+  dijkSelect.innerHTML = sources.map(s => `<option value="${s}">${s}</option>`).join("");
+
+  function renderDijkForSource(src) {
+    document.getElementById("dijk-steps-list").innerHTML = buildStepItems(finalDijkAll[src] || []);
+  }
+  renderDijkForSource(sources[0] || "");
+  dijkSelect.onchange = () => renderDijkForSource(dijkSelect.value);
 }
 
 function setupEventListeners() {
@@ -459,6 +782,21 @@ function setupEventListeners() {
         header.querySelector("span:last-child").textContent = "−";
       }
     });
+  });
+
+  // Trace Tabs
+  document.querySelectorAll(".trace-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".trace-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".trace-panel").forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById(tab.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Redraw route graph on theme change
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    if (currentPlanResult) renderRouteGraph(currentPlanResult);
   });
 
   // 20. Floating Contact Button

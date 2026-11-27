@@ -854,3 +854,102 @@ input[type="number"] {
     width: 170px;
   }
 }
+
+
+/* Algorithm Trace Tabs */
+.trace-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0;
+  flex-wrap: wrap;
+}
+.trace-tab {
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-family);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 0;
+  transition: color 0.15s, border-color 0.15s;
+  margin-bottom: -1px;
+}
+.trace-tab:hover {
+  color: var(--text-primary);
+}
+.trace-tab.active {
+  color: var(--accent-primary);
+  border-bottom: 2px solid var(--accent-primary);
+}
+.trace-panel {
+  display: none;
+}
+.trace-panel.active {
+  display: block;
+}
+.trace-steps-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trace-step-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.trace-step-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge-divide   { background: #dbeafe; color: #1d4ed8; }
+.badge-merge    { background: #ede9fe; color: #6d28d9; }
+.badge-dp-init  { background: #fef9c3; color: #92400e; }
+.badge-dp-row   { background: #dcfce7; color: #15803d; }
+.badge-backtrack{ background: #fee2e2; color: #b91c1c; }
+.badge-init     { background: #e0f2fe; color: #0369a1; }
+.badge-relax    { background: #f0fdf4; color: #15803d; }
+.badge-hop      { background: #fff7ed; color: #c2410c; }
+[data-theme="dark"] .badge-divide   { background: #1e3a5f; color: #93c5fd; }
+[data-theme="dark"] .badge-merge    { background: #2e1065; color: #c4b5fd; }
+[data-theme="dark"] .badge-dp-init  { background: #422006; color: #fcd34d; }
+[data-theme="dark"] .badge-dp-row   { background: #052e16; color: #4ade80; }
+[data-theme="dark"] .badge-backtrack{ background: #450a0a; color: #fca5a5; }
+[data-theme="dark"] .badge-init     { background: #0c2a4a; color: #7dd3fc; }
+[data-theme="dark"] .badge-relax    { background: #052e16; color: #4ade80; }
+[data-theme="dark"] .badge-hop      { background: #431407; color: #fdba74; }
+.trace-step-detail {
+  color: var(--text-secondary);
+  font-family: 'Inter', monospace;
+  word-break: break-word;
+}
+.trace-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 14px 0;
+  text-align: center;
+}
+
+/* Route graph canvas */
+#route-graph {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+}
