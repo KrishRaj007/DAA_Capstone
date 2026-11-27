@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini-Courier Planner | Algorithmic Dispatch Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 12. Skip to content link -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- 8. Scroll progress bar -->
+  <div id="scroll-progress"></div>
+
+  <!-- 11. Sticky header -->
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand-area">
+        <span class="brand-title">Mini-Courier Planner</span>
+        <span class="badge">DAA Capstone</span>
+      </div>
+
+      <div class="header-actions">
+        <!-- 3. Site search -->
+        <div class="search-wrapper">
+          <input type="text" id="site-search" class="search-input" placeholder="Search parcel or stop...">
+        </div>
+
+        <!-- 1. Dark mode toggle -->
+        <button id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+          <span id="theme-text">Dark</span>
+        </button>
+
+        <!-- 5. Mobile menu button -->
+        <button id="mobile-menu-btn" class="mobile-toggle" aria-label="Open menu">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-layout">
+
+    <!-- Print Only Header (Visible only when Print Sheet is clicked) -->
+    <div class="print-only-header">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px;">
+        <div>
+          <h1 style="font-size: 20px; font-weight: 700; margin: 0;">Mini-Courier Planner &mdash; Dispatch Manifest & Delivery Route</h1>
+          <p style="font-size: 12px; color: #475569; margin: 4px 0 0 0;">Detailed View: Phase 2 (Cargo Packing) & Phase 3 (Turn-by-Turn Delivery Circuit)</p>
+        </div>
+        <div style="text-align: right; font-size: 11px; color: #64748b;">
+          <div>Central Hub &bull; DAA Capstone</div>
+          <div>Date: November 27, 2026</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14. UTM tracking bar -->
+    <div id="utm-bar" class="utm-tracker-bar">
+      <span>Campaign Source: <strong id="utm-source">direct</strong> | Medium: <strong id="utm-medium">none</strong> | Campaign: <strong id="utm-campaign">dispatch</strong></span>
+    </div>
+
+    <!-- Status Bar (No Personal Details, Clean Status) -->
+    <div class="meta-banner">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div id="connection-pill" class="backend-status">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Checking Backend...</span>
+        </div>
+        <span style="font-size: 13px; color: var(--text-secondary);">Logistics Scheduling & Route Optimization Console</span>
+      </div>
+      <!-- 18. Last updated date -->
+      <div class="last-updated">Last Updated: <span id="last-updated-date">November 27, 2026</span></div>
+    </div>
+
+    <!-- Summary KPI Metrics Row -->
+    <div class="metrics-row">
+      <div class="metric-box">
+        <div class="metric-label">Van Capacity Utilization</div>
+        <div class="metric-value" id="kpi-capacity">44 / 45 kg</div>
+        <div style="font-size: 11px; color: var(--accent-success); margin-top: 4px;" id="kpi-pct">97.7% Packed</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Optimized Priority Score</div>
+        <div class="metric-value" id="kpi-priority">335</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Max DP Value</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Total Delivery Circuit</div>
+        <div class="metric-value" id="kpi-distance">34.0 km</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">5 Road Legs</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Parcels Dispatched</div>
+        <div class="metric-value" id="kpi-parcels">5 / 10</div>
+        <div style="font-size: 11px; color: var(--accent-success); margin-top: 4px;">Zero Deadline Misses</div>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+
+      <!-- Left Column: Controls & Add Parcel -->
+      <aside>
+        <div class="card" style="margin-bottom: 20px;">
+          <h2 class="card-title">Dispatch Configuration</h2>
+
+          <div class="form-group">
+            <label class="form-label" for="van-capacity-input">Van Weight Capacity (kg)</label>
+            <input type="number" id="van-capacity-input" class="form-input" value="45" min="10" max="200">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="depot-select">Central Depot Location</label>
+            <select id="depot-select" class="form-select">
+              <option value="Central Depot">Central Depot (Sector 32 Hub)</option>
+            </select>
+          </div>
+
+          <!-- 13. Password visibility toggle (Driver Dispatch Authorization) -->
+          <div class="form-group">
+            <label class="form-label" for="dispatcher-pin">Dispatcher Authorization PIN</label>
+            <div class="password-field-wrapper">
+              <input type="password" id="dispatcher-pin" class="form-input" value="8821">
+              <button type="button" id="toggle-pw-btn" class="pw-toggle-btn" aria-label="Toggle PIN Visibility">Show</button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 18px;">
+            <button id="run-plan-btn" class="btn-primary" style="flex: 1;">
+              <span id="btn-spinner" class="spinner" style="display: none;"></span>
+              <span id="btn-text">Execute Optimization</span>
+            </button>
+            <button id="reset-modal-btn" class="btn-secondary">Reset</button>
+          </div>
+
+          <!-- 15. Form Success & 16. Form Error States -->
+          <div id="plan-feedback" class="form-feedback"></div>
+        </div>
+
+        <!-- Add Custom Parcel Form -->
+        <div class="card">
+          <h2 class="card-title">Add Incoming Parcel</h2>
+          <form id="add-parcel-form">
+            <div class="form-group">
+              <label class="form-label" for="new-parcel-id">Parcel ID <span style="color: var(--accent-error); font-weight: bold;">*</span></label>
+              <input type="text" id="new-parcel-id" class="form-input" placeholder="e.g. P111" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-parcel-dest">Destination Sector</label>
+              <select id="new-parcel-dest" class="form-select" required>
+                <option value="Sector 14">Sector 14</option>
+                <option value="Cyber Hub">Cyber Hub</option>
+                <option value="Udyog Vihar">Udyog Vihar</option>
+                <option value="Ambience Mall">Ambience Mall</option>
+                <option value="DLF Phase 1">DLF Phase 1</option>
+                <option value="MG Road">MG Road</option>
+                <option value="South City">South City</option>
+                <option value="Golf Course Road">Golf Course Road</option>
+                <option value="Sohna Road">Sohna Road</option>
+              </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div class="form-group">
+                <label class="form-label" for="new-parcel-weight">Weight (kg)</label>
+                <input type="number" id="new-parcel-weight" class="form-input" min="1" max="50" value="7" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="new-parcel-priority">Priority (1-100)</label>
+                <input type="number" id="new-parcel-priority" class="form-input" min="10" max="100" value="75" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-parcel-deadline">Deadline (Hours)</label>
+              <input type="number" id="new-parcel-deadline" class="form-input" min="1" max="12" value="2" required>
+            </div>
+            <button type="submit" class="btn-secondary" style="width: 100%;">+ Add to Manifest</button>
+            <div id="add-feedback" class="form-feedback"></div>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Right Column: Outputs, Tables, Route Map -->
+      <section>
+
+        <!-- Phase 3 Output: Turn-by-Turn Delivery Route -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-title">
+            <span>Phase 3: Turn-by-Turn Delivery Circuit</span>
+            <div style="display: flex; gap: 8px;">
+              <!-- 9. Copy button -->
+              <button id="copy-route-btn" class="icon-btn">Copy Route</button>
+              <!-- 10. Print action -->
+              <button id="print-sheet-btn" class="icon-btn">Print Sheet</button>
+            </div>
+          </div>
+
+          <div id="tour-container" class="tour-timeline">
+            <!-- Populated via script.js -->
+          </div>
+        </div>
+
+        <!-- Phase 2 Output: Selected vs Deferred Parcels Table -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-title">
+            <span>Phase 2: Cargo Manifest</span>
+            <span style="font-size: 12px; font-weight: normal; color: var(--text-muted);" id="parcel-count-summary">10 Parcels Evaluated</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="parcels-table">
+              <thead>
+                <tr>
+                  <th>Parcel ID</th>
+                  <th>Destination</th>
+                  <th>Weight (kg)</th>
+                  <th>Priority Score</th>
+                  <th>Deadline</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="parcels-tbody">
+                <!-- Populated via script.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 19. Expandable FAQ Section -->
+        <div class="card faq-section">
+          <h2 class="card-title">Algorithmic Design Architecture FAQ</h2>
+
+          <div class="faq-item">
+            <button class="faq-header" type="button">
+              <span>Why Merge Sort for parcel prioritization instead of Quick Sort?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-body">
+              Merge Sort guarantees a worst-case time complexity of O(n log n) without risk of O(n²) degradation on pre-sorted batches. Furthermore, it is a stable sort that preserves relative priority order when two parcels have identical deadlines.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-header" type="button">
+              <span>Why 0/1 Knapsack Dynamic Programming instead of a Greedy approach?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-body">
+              Parcels are solid physical boxes that cannot be split into fractions. A greedy value-to-weight ratio only works for Fractional Knapsack; for discrete items, Greedy can miss optimal combinations, whereas Dynamic Programming guarantees the global optimal packing in O(n · W) time.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-header" type="button">
+              <span>Why Dijkstra's Algorithm over Bellman-Ford or Floyd-Warshall?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-body">
+              Physical road network distances are strictly non-negative (w ≥ 0). Dijkstra with a min-heap operates in O((V + E) log V), which is significantly faster than Bellman-Ford O(V · E) and Floyd-Warshall O(V³).
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-header" type="button">
+              <span>Why Nearest-Neighbor TSP instead of exact TSP?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-body">
+              Exact TSP is NP-Hard (O(2^K · K²)). For operational courier dispatch systems where drivers must depart immediately, Nearest Neighbor runs in O(K²) time and yields practical, near-optimal loops in less than 2 milliseconds.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 17. Confirmation Modal -->
+  <div id="confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3 class="modal-header">Reset Configuration?</h3>
+      <p class="modal-body">This will reset all parcel manifests and truck capacity back to the standard test dataset.</p>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" class="btn-secondary">Cancel</button>
+        <button id="modal-confirm-btn" class="btn-danger">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Simple Cookie Banner -->
+  <div id="cookie-banner" class="cookie-banner">
+    <div class="cookie-text">This prototype uses browser local storage to preserve theme preferences and active dispatch states.</div>
+    <button id="cookie-accept-btn" class="btn-primary" style="padding: 4px 10px; font-size: 11px;">Acknowledge</button>
+  </div>
+
+  <!-- 4. Back to top button -->
+  <button id="back-to-top" class="back-to-top" aria-label="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+  </button>
+
+  <!-- 20. Floating contact button -->
+  <button id="floating-contact" class="floating-contact-btn">Support</button>
+
+  <script src="script.js"></script>
+</body>
+</html>

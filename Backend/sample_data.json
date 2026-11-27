@@ -1,0 +1,71 @@
+{
+  "depot": "Central Depot",
+  "vehicle_capacity_kg": 45,
+  "city_graph": {
+    "Central Depot": [
+      ["Cyber Hub", 8],
+      ["Sector 14", 5],
+      ["Udyog Vihar", 6]
+    ],
+    "Cyber Hub": [
+      ["Central Depot", 8],
+      ["Udyog Vihar", 3],
+      ["DLF Phase 1", 7],
+      ["Ambience Mall", 4]
+    ],
+    "Sector 14": [
+      ["Central Depot", 5],
+      ["MG Road", 6],
+      ["South City", 9]
+    ],
+    "Udyog Vihar": [
+      ["Central Depot", 6],
+      ["Cyber Hub", 3],
+      ["Ambience Mall", 5],
+      ["MG Road", 7]
+    ],
+    "DLF Phase 1": [
+      ["Cyber Hub", 7],
+      ["Golf Course Road", 5],
+      ["MG Road", 4]
+    ],
+    "Ambience Mall": [
+      ["Cyber Hub", 4],
+      ["Udyog Vihar", 5],
+      ["DLF Phase 1", 6]
+    ],
+    "MG Road": [
+      ["Sector 14", 6],
+      ["Udyog Vihar", 7],
+      ["DLF Phase 1", 4],
+      ["South City", 5],
+      ["Golf Course Road", 8]
+    ],
+    "South City": [
+      ["Sector 14", 9],
+      ["MG Road", 5],
+      ["Sohna Road", 7]
+    ],
+    "Golf Course Road": [
+      ["DLF Phase 1", 5],
+      ["MG Road", 8],
+      ["Sohna Road", 10]
+    ],
+    "Sohna Road": [
+      ["South City", 7],
+      ["Golf Course Road", 10]
+    ]
+  },
+  "parcels": [
+    {"id": "P101", "destination": "Cyber Hub", "weight": 12, "priority": 85, "deadline_hr": 2},
+    {"id": "P102", "destination": "Sohna Road", "weight": 18, "priority": 90, "deadline_hr": 5},
+    {"id": "P103", "destination": "Sector 14", "weight": 8, "priority": 60, "deadline_hr": 1},
+    {"id": "P104", "destination": "DLF Phase 1", "weight": 15, "priority": 75, "deadline_hr": 3},
+    {"id": "P105", "destination": "Ambience Mall", "weight": 10, "priority": 70, "deadline_hr": 2},
+    {"id": "P106", "destination": "South City", "weight": 14, "priority": 65, "deadline_hr": 4},
+    {"id": "P107", "destination": "MG Road", "weight": 7, "priority": 50, "deadline_hr": 3},
+    {"id": "P108", "destination": "Golf Course Road", "weight": 20, "priority": 95, "deadline_hr": 6},
+    {"id": "P109", "destination": "Udyog Vihar", "weight": 5, "priority": 40, "deadline_hr": 1},
+    {"id": "P110", "destination": "Cyber Hub", "weight": 9, "priority": 80, "deadline_hr": 2}
+  ]
+}
